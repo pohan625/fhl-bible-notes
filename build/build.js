@@ -17,6 +17,7 @@ const {
 const ROOT = path.join(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const ASSET_DIR = path.join(PUBLIC_DIR, 'assets');
+const POLICY_PAGES = ['/licenses/gfdl-1.1.txt', '/privacy'];
 const TEMPLATE_PATH = path.join(__dirname, 'template.html');
 const DATA_PATH = path.join(__dirname, 'data.json');
 
@@ -103,6 +104,7 @@ function serviceWorkerSource(version, assetManifest, routes) {
   const precache = [
     '/',
     '/site.webmanifest',
+    ...POLICY_PAGES,
     assetManifest['app.css'],
     assetManifest['app.js'],
     assetManifest['bible-data.js'],
@@ -114,6 +116,7 @@ function serviceWorkerSource(version, assetManifest, routes) {
   return `'use strict';
 const CACHE_NAME = ${JSON.stringify(`fhl-bible-${version}`)};
 const PRECACHE_URLS = ${JSON.stringify(precache, null, 2)};
+const POLICY_PAGES = new Set(${JSON.stringify(POLICY_PAGES)});
 const VALID_PATHS = new Set(${JSON.stringify(routes.map((route) => encodePath(route.path)))});
 
 self.addEventListener('install', (event) => {
@@ -142,6 +145,11 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
+      // Standalone documents must open offline without the SPA router.
+      if (POLICY_PAGES.has(url.pathname)) {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match(url.pathname)) || fetch(request);
+      }
       const isValidRoute = VALID_PATHS.has(url.pathname);
       try {
         const response = await fetch(request);
@@ -195,6 +203,7 @@ function main() {
   const assetManifest = buildAssetManifest(outputs);
   const versionSeed = [
     ...Object.entries(outputs).map(([name, content]) => name + hash(content)),
+    ...POLICY_PAGES.map((url) => fs.readFileSync(path.join(PUBLIC_DIR, path.extname(url) ? url : url + '.html'), 'utf8')),
     fs.readFileSync(__filename, 'utf8'),
     fs.readFileSync(path.join(__dirname, 'site.js'), 'utf8'),
     fs.readFileSync(path.join(PUBLIC_DIR, 'site.webmanifest'), 'utf8'),

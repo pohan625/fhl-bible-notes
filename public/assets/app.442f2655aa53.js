@@ -638,6 +638,14 @@ function renderHome() {
   return screen;
 }
 
+function readingCredit() {
+  return el('footer', { class: 'reading-credit' },
+    el('span', null, '註釋來源｜信望愛'),
+    el('a', { href: '/licenses/gfdl-1.1.txt', rel: 'license' }, 'GFDL 1.1+ 授權全文'),
+    el('a', { href: '/privacy' }, '隱私權政策')
+  );
+}
+
 function renderAbout() {
   const screen = el('main', { class: 'screen' });
 
@@ -677,7 +685,15 @@ function renderAbout() {
   srcCard.appendChild(el('div', { class: 'about-card-body' },
     '本網站／App 的聖經專卷註釋內容，全部來自信望愛全球資訊網提供的聖經工具，至今仍持續不斷更新內容，感謝編輯團隊與網站維護者多年的心血付出。並感謝信望愛開放資料的授權，讓本網站／App 得以實現。'
   ));
-  scroller.appendChild(section('資料來源', srcCard));
+  srcCard.appendChild(el('p', { class: 'about-card-body', style: { marginTop: '10px' } },
+    '本站依 GNU Free Documentation License（GFDL）1.1 或更新版本提供信望愛聖經註釋。您可以依授權條款複製、分享或修改註釋。'
+  ));
+  srcCard.appendChild(el('div', { class: 'policy-links' },
+    el('a', { href: '/licenses/gfdl-1.1.txt', rel: 'license' }, '授權全文（英文）'),
+    el('a', { href: 'https://www.fhl.net/main/fhl/fhl8.html', target: '_blank', rel: 'noopener noreferrer' }, '信望愛著作權宣告 ↗'),
+    el('a', { href: '/privacy' }, '隱私權政策')
+  ));
+  scroller.appendChild(section('資料來源與授權', srcCard));
 
   // 奉獻支持
   const donateCard = el('div', { class: 'about-card' });
@@ -1026,6 +1042,8 @@ function renderIntro(book, view) {
     }
   }
 
+  scroller.appendChild(readingCredit());
+
   // Mount the font-size toolbar (visible only when the page has scalable text).
   if (fontBodies.length > 0) {
     const fontTb = buildFontToolbar(fontBodies);
@@ -1083,6 +1101,7 @@ function renderRead(book, chapter) {
     ));
   } else {
     scroller.appendChild(bodyText);
+    scroller.appendChild(readingCredit());
   }
 
   screen.appendChild(scroller);

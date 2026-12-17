@@ -218,6 +218,12 @@ function renderBreadcrumbs(route) {
   }).join('<span aria-hidden="true">›</span>')}</nav>`;
 }
 
+const readingCredit = `<footer class="reading-credit">
+  <span>註釋來源｜信望愛</span>
+  <a href="/licenses/gfdl-1.1.txt" rel="license">GFDL 1.1+ 授權全文</a>
+  <a href="/privacy">隱私權政策</a>
+</footer>`;
+
 function renderStaticRoute(route, data) {
   if (route.screen === 'home') {
     const testament = (value, label) => `<section class="seo-book-section"><h2>${label}</h2><ul>${data.books
@@ -245,16 +251,24 @@ function renderStaticRoute(route, data) {
       content = (data.intros[route.book] || []).map((section) => `<section class="intro-section"><h2>${escapeHtml(section.title || '背景資料')}</h2>${String(section.body || '').split('\n').filter((line) => line.trim()).map((line) => `<p>${renderInlineHtml(line.trim())}</p>`).join('')}</section>`).join('');
     }
     const label = author ? '作者序' : `${route.book}簡介`;
-    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1 md">${escapeHtml(label)}</h1>${content}</article></main>`;
+    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1 md">${escapeHtml(label)}</h1>${content}${readingCredit}</article></main>`;
   }
 
   if (route.screen === 'read') {
     const text = (data.chapters[route.book] || {})[String(route.chapter)] || '';
-    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1 md">${escapeHtml(route.book)} 第 ${route.chapter} 章</h1><div class="chapter-body commentary-body">${renderCommentaryHtml(text)}</div></article></main>`;
+    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1 md">${escapeHtml(route.book)} 第 ${route.chapter} 章</h1><div class="chapter-body commentary-body">${renderCommentaryHtml(text)}</div>${readingCredit}</article></main>`;
   }
 
   if (route.screen === 'about') {
-    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1">關於</h1><section><h2>資料來源</h2><p>本網站的聖經專卷註釋內容來自<a href="https://bible.fhl.net/index.html">信望愛信仰與聖經資源中心</a>。</p></section><section><h2>加入 iPhone 主畫面</h2><p>使用 Safari 開啟本站，點選分享、加入主畫面，並開啟「作為 Web App 打開」。首次完成離線資料下載後，即可在沒有網路時閱讀與搜尋。</p></section></article></main>`;
+    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1">關於</h1><section><h2>資料來源與授權</h2>
+      <p>本網站的聖經專卷註釋內容來自<a href="https://bible.fhl.net/index.html">信望愛信仰與聖經資源中心</a>。</p>
+      <p>本站依 GNU Free Documentation License（GFDL）1.1 或更新版本提供信望愛聖經註釋。您可以依授權條款複製、分享或修改註釋。</p>
+      <div class="policy-links">
+        <a href="/licenses/gfdl-1.1.txt" rel="license">授權全文（英文）</a>
+        <a href="https://www.fhl.net/main/fhl/fhl8.html">信望愛著作權宣告 ↗</a>
+        <a href="/privacy">隱私權政策</a>
+      </div>
+    </section><section><h2>加入 iPhone 主畫面</h2><p>使用 Safari 開啟本站，點選分享、加入主畫面，並開啟「作為 Web App 打開」。首次完成離線資料下載後，即可在沒有網路時閱讀與搜尋。</p></section></article></main>`;
   }
 
   if (route.screen === 'search') {
