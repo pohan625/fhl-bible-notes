@@ -1549,6 +1549,20 @@ function renderAbout() {
     return sec;
   }
 
+  // 奉獻支持
+  const donateCard = el('div', { class: 'about-card' });
+  donateCard.appendChild(el('div', { class: 'about-card-body' },
+    '信望愛信仰與聖經資源中心的註釋資料免費提供給所有人使用，若您得到幫助，歡迎奉獻支持，讓這份工作得以持續。'
+  ));
+  donateCard.appendChild(el('button', {
+    class: 'donate-btn',
+    onclick: () => {
+      captureEvent('external_link_opened', { link: 'fhl_donation', source: 'about' });
+      window.open('https://www.fhl.net/nbg/fhl/fhl6.html', '_blank');
+    },
+  }, '♥ 前往信望愛捐款頁面'));
+  scroller.appendChild(section('奉獻支持信望愛', donateCard));
+
   // 資料來源
   const srcCard = el('div', { class: 'about-card' });
   srcCard.appendChild(el('div', { class: 'about-card-title' }, '信望愛信仰與聖經資源中心'));
@@ -1570,20 +1584,6 @@ function renderAbout() {
     el('a', { href: '/privacy' }, '隱私權政策')
   ));
   scroller.appendChild(section('資料來源與授權', srcCard));
-
-  // 奉獻支持
-  const donateCard = el('div', { class: 'about-card' });
-  donateCard.appendChild(el('div', { class: 'about-card-body' },
-    '信望愛信仰與聖經資源中心的註釋資料免費提供給所有人使用，若您得到幫助，歡迎奉獻支持，讓這份工作得以持續。'
-  ));
-  donateCard.appendChild(el('button', {
-    class: 'donate-btn',
-    onclick: () => {
-      captureEvent('external_link_opened', { link: 'fhl_donation', source: 'about' });
-      window.open('https://www.fhl.net/nbg/fhl/fhl6.html', '_blank');
-    },
-  }, '♥ 前往信望愛捐款頁面'));
-  scroller.appendChild(section('奉獻支持信望愛', donateCard));
 
   const fhlAppCard = el('div', { class: 'about-card' },
     el('div', { class: 'about-card-body' }, '您也可以下載信望愛自行開發的 App，裡面有更豐富的功能可使用：'),
