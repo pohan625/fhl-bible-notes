@@ -86,6 +86,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @supports (padding: max(0px)) {
   .header { padding-top: max(12px, calc(env(safe-area-inset-top) + 4px)); }
 }
+
+/* iOS can blur content below the status bar's safe area in Home Screen apps. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (orientation: portrait) and (width < 600px),
+         (display-mode: fullscreen) and (orientation: portrait) and (width < 600px) {
+    #app { padding-top: calc(env(safe-area-inset-top, 0px) + 48px); }
+    .header { padding-top: 12px; }
+  }
+}
+
 .title-block { margin-bottom: 16px; }
 .kicker {
   font-size: 14px;
