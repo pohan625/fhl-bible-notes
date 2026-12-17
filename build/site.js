@@ -264,7 +264,7 @@ function renderStaticRoute(route, data) {
       <p>信望愛信仰與聖經資源中心的註釋資料免費提供給所有人使用，若您得到幫助，歡迎奉獻支持，讓這份工作得以持續。</p>
       <a href="https://www.fhl.net/nbg/fhl/fhl6.html" target="_blank" rel="noopener noreferrer">♥ 前往信望愛捐款頁面</a>
     </section><section><h2>資料來源與授權</h2>
-      <p>本網站的聖經專卷註釋內容來自<a href="https://bible.fhl.net/index.html">信望愛信仰與聖經資源中心</a>。</p>
+      <p>本網站／App 的聖經專卷註釋內容，全部來自<a href="https://bible.fhl.net/index.html">信望愛全球資訊網</a>提供的聖經工具，信望愛團隊數十年持續不斷更新內容，讓大家能夠有更好的工具查考神的話，感謝編輯團隊與網站維護者多年的心血付出。並感謝信望愛開放資料的授權，讓本網站／App 得以實現。</p>
       <p>本站依 GNU Free Documentation License（GFDL）1.1 或更新版本提供信望愛聖經註釋。您可以依授權條款複製、分享或修改註釋。</p>
       <div class="policy-links">
         <a href="/licenses/gfdl-1.1.txt" rel="license">授權全文（英文）</a>

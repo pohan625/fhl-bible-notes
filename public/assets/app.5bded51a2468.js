@@ -697,7 +697,7 @@ function renderAbout() {
     rel: 'noopener noreferrer',
   }, 'bible.fhl.net ↗'));
   srcCard.appendChild(el('div', { class: 'about-card-body' },
-    '本網站／App 的聖經專卷註釋內容，全部來自信望愛全球資訊網提供的聖經工具，至今仍持續不斷更新內容，感謝編輯團隊與網站維護者多年的心血付出。並感謝信望愛開放資料的授權，讓本網站／App 得以實現。'
+    '本網站／App 的聖經專卷註釋內容，全部來自信望愛全球資訊網提供的聖經工具，信望愛團隊數十年持續不斷更新內容，讓大家能夠有更好的工具查考神的話，感謝編輯團隊與網站維護者多年的心血付出。並感謝信望愛開放資料的授權，讓本網站／App 得以實現。'
   ));
   srcCard.appendChild(el('p', { class: 'about-card-body', style: { marginTop: '10px' } },
     '本站依 GNU Free Documentation License（GFDL）1.1 或更新版本提供信望愛聖經註釋。您可以依授權條款複製、分享或修改註釋。'
