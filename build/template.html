@@ -1619,21 +1619,6 @@ function renderAbout() {
   ));
   scroller.appendChild(section('資料來源與授權', srcCard));
 
-  const fhlAppCard = el('div', { class: 'about-card' },
-    el('div', { class: 'about-card-body' }, '您也可以下載信望愛自行開發的 App，裡面有更豐富的功能可使用：'),
-    el('div', { class: 'policy-links' },
-      el('a', {
-        href: 'https://apps.apple.com/tw/app/%E4%BF%A1%E6%9C%9B%E6%84%9B%E8%81%96%E7%B6%93%E5%B7%A5%E5%85%B7/id1597068766',
-        target: '_blank', rel: 'noopener noreferrer'
-      }, 'App Store ↗'),
-      el('a', {
-        href: 'https://play.google.com/store/apps/details?id=cbol.CBOLbibleActivity&hl=zh_TW',
-        target: '_blank', rel: 'noopener noreferrer'
-      }, 'Google Play ↗')
-    )
-  );
-  scroller.appendChild(section('信望愛聖經工具 App', fhlAppCard));
-
   // PWA / iPhone offline instructions
   const pwaCard = el('div', { class: 'about-card' });
   pwaCard.appendChild(el('div', { class: 'about-card-title' }, '加入 iPhone 主畫面，離線閱讀'));
@@ -1652,6 +1637,21 @@ function renderAbout() {
   );
   pwaCard.appendChild(pwaCapability);
   scroller.appendChild(section('離線閱讀', pwaCard));
+
+  const fhlAppCard = el('div', { class: 'about-card' },
+    el('div', { class: 'about-card-body' }, '您也可以下載信望愛自行開發的 App，裡面有更豐富的功能可使用：'),
+    el('div', { class: 'policy-links' },
+      el('a', {
+        href: 'https://apps.apple.com/tw/app/%E4%BF%A1%E6%9C%9B%E6%84%9B%E8%81%96%E7%B6%93%E5%B7%A5%E5%85%B7/id1597068766',
+        target: '_blank', rel: 'noopener noreferrer'
+      }, 'App Store ↗'),
+      el('a', {
+        href: 'https://play.google.com/store/apps/details?id=cbol.CBOLbibleActivity&hl=zh_TW',
+        target: '_blank', rel: 'noopener noreferrer'
+      }, 'Google Play ↗')
+    )
+  );
+  scroller.appendChild(section('信望愛聖經工具 App', fhlAppCard));
 
   screen.appendChild(scroller);
   return screen;
