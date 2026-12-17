@@ -218,6 +218,12 @@ function renderBreadcrumbs(route) {
   }).join('<span aria-hidden="true">›</span>')}</nav>`;
 }
 
+const readingCredit = `<footer class="reading-credit">
+  <span>註釋來源｜信望愛</span>
+  <a href="/licenses/gfdl-1.1.txt" rel="license">GFDL 1.1+ 授權全文</a>
+  <a href="/privacy">隱私權政策</a>
+</footer>`;
+
 function renderStaticRoute(route, data) {
   if (route.screen === 'home') {
     const testament = (value, label) => `<section class="seo-book-section"><h2>${label}</h2><ul>${data.books
@@ -245,16 +251,37 @@ function renderStaticRoute(route, data) {
       content = (data.intros[route.book] || []).map((section) => `<section class="intro-section"><h2>${escapeHtml(section.title || '背景資料')}</h2>${String(section.body || '').split('\n').filter((line) => line.trim()).map((line) => `<p>${renderInlineHtml(line.trim())}</p>`).join('')}</section>`).join('');
     }
     const label = author ? '作者序' : `${route.book}簡介`;
-    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1 md">${escapeHtml(label)}</h1>${content}</article></main>`;
+    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1 md">${escapeHtml(label)}</h1>${content}${readingCredit}</article></main>`;
   }
 
   if (route.screen === 'read') {
     const text = (data.chapters[route.book] || {})[String(route.chapter)] || '';
-    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1 md">${escapeHtml(route.book)} 第 ${route.chapter} 章</h1><div class="chapter-body commentary-body">${renderCommentaryHtml(text)}</div></article></main>`;
+    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1 md">${escapeHtml(route.book)} 第 ${route.chapter} 章</h1><div class="chapter-body commentary-body">${renderCommentaryHtml(text)}</div>${readingCredit}</article></main>`;
   }
 
   if (route.screen === 'about') {
-    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1">關於</h1><section><h2>資料來源</h2><p>本網站的聖經專卷註釋內容來自<a href="https://bible.fhl.net/index.html">信望愛信仰與聖經資源中心</a>。</p></section><section><h2>加入 iPhone 主畫面</h2><p>使用 Safari 開啟本站，點選分享、加入主畫面，並開啟「作為 Web App 打開」。首次完成離線資料下載後，即可在沒有網路時閱讀與搜尋。</p></section></article></main>`;
+    return `<main class="screen static-shell">${renderBreadcrumbs(route)}<article class="scroller seo-article"><h1 class="h1">關於</h1><section><h2>開發者</h2>
+      <p>Po-Han Huang · pohan625@gmail.com</p>
+      <p>本網站／App 為個人開發專案，與信望愛全球資訊網並無隸屬關係。若有任何建議，歡迎來信。</p>
+      <a href="https://github.com/pohan625/fhl-bible-notes" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </section><section><h2>奉獻支持信望愛</h2>
+      <p>信望愛信仰與聖經資源中心的註釋資料免費提供給所有人使用，若您得到幫助，歡迎奉獻支持，讓這份工作得以持續。</p>
+      <a href="https://www.fhl.net/nbg/fhl/fhl6.html" target="_blank" rel="noopener noreferrer">♥ 前往信望愛捐款頁面</a>
+    </section><section><h2>資料來源與授權</h2>
+      <p>本網站／App 的聖經專卷註釋內容，全部來自<a href="https://bible.fhl.net/index.html">信望愛全球資訊網</a>提供的聖經工具，信望愛團隊數十年持續不斷更新內容，讓大家能夠有更好的工具查考神的話，感謝編輯團隊與網站維護者多年的心血付出。並感謝信望愛開放資料的授權，讓本網站／App 得以實現。</p>
+      <p>本站依 GNU Free Documentation License（GFDL）1.1 或更新版本提供信望愛聖經註釋。您可以依授權條款複製、分享或修改註釋。</p>
+      <div class="policy-links">
+        <a href="/licenses/gfdl-1.1.txt" rel="license">授權全文（英文）</a>
+        <a href="https://www.fhl.net/main/fhl/fhl8.html">信望愛著作權宣告 ↗</a>
+        <a href="/privacy">隱私權政策</a>
+      </div>
+    </section><section><h2>加入 iPhone 主畫面</h2><p>使用 Safari 開啟本站，點選分享、加入主畫面，並開啟「作為 Web App 打開」。首次完成離線資料下載後，即可在沒有網路時閱讀與搜尋。</p></section><section><h2>信望愛聖經工具 App</h2>
+      <p>您也可以下載信望愛自行開發的 App，裡面有更豐富的功能可使用：</p>
+      <div class="policy-links">
+        <a href="https://apps.apple.com/tw/app/%E4%BF%A1%E6%9C%9B%E6%84%9B%E8%81%96%E7%B6%93%E5%B7%A5%E5%85%B7/id1597068766" target="_blank" rel="noopener noreferrer">App Store ↗</a>
+        <a href="https://play.google.com/store/apps/details?id=cbol.CBOLbibleActivity&amp;hl=zh_TW" target="_blank" rel="noopener noreferrer">Google Play ↗</a>
+      </div>
+    </section></article></main>`;
   }
 
   if (route.screen === 'search') {

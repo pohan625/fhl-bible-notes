@@ -707,6 +707,19 @@ svg { display: block; }
   align-items: center; gap: 4px;
   margin-bottom: 10px;
 }
+.policy-links, .reading-credit {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 0 18px; font-size: 14px;
+}
+.policy-links { margin-top: 10px; border-top: 1px solid var(--divider); }
+.reading-credit {
+  margin-top: 32px; padding: 12px 0 8px;
+  border-top: 1px solid var(--divider); color: var(--text-soft);
+}
+.policy-links a, .reading-credit a {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: var(--accent); font-weight: 600; text-underline-offset: 4px;
+}
 .donate-btn {
   width: 100%; background: var(--accent); color: white;
   border: none; border-radius: 12px; padding: 14px 16px;

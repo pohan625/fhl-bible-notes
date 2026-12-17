@@ -41,6 +41,10 @@ for (const route of routes) {
   } else {
     assert.ok(html.includes('name="robots" content="noindex,follow"'), `Expected noindex: ${route.path}`);
   }
+  if (['read', 'intro', 'about'].includes(route.screen)) {
+    assert.ok(html.includes('href="/licenses/gfdl-1.1.txt"'), `Missing license link: ${route.path}`);
+    assert.ok(html.includes('href="/privacy"'), `Missing privacy link: ${route.path}`);
+  }
   if (route.screen === 'read') {
     const source = (data.chapters[route.book] || {})[String(route.chapter)] || '';
     assert.ok(source.trim(), `Chapter has no source content: ${route.path}`);
@@ -68,9 +72,12 @@ new vm.Script(sw, { filename: 'service-worker.js' });
 const precacheMatch = sw.match(/const PRECACHE_URLS = (\[[\s\S]*?\]);/);
 assert.ok(precacheMatch, 'Service worker precache manifest is missing');
 const precache = JSON.parse(precacheMatch[1]);
+for (const page of ['/licenses/gfdl-1.1.txt', '/privacy']) {
+  assert.ok(precache.includes(page), `Missing offline document: ${page}`);
+}
 for (const url of precache) {
   if (url === '/') continue;
-  const pathname = new URL(url, 'https://biblestudy.tw').pathname;
+  const pathname = url === '/privacy' ? '/privacy.html' : new URL(url, 'https://biblestudy.tw').pathname;
   assert.ok(fs.existsSync(path.join(PUBLIC_DIR, pathname.replace(/^\//, ''))), `Precache asset missing: ${url}`);
 }
 assert.ok(sw.includes("request.mode === 'navigate'"), 'Service worker must provide navigation fallback');
