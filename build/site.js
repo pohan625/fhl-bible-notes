@@ -229,7 +229,7 @@ function renderStaticRoute(route, data) {
     const testament = (value, label) => `<section class="seo-book-section"><h2>${label}</h2><ul>${data.books
       .filter((book) => book.testament === value)
       .map((book) => `<li><a href="${encodePath(`/book/${book.name}`)}">${escapeHtml(book.name)}</a></li>`).join('')}</ul></section>`;
-    return `<main class="screen static-shell"><header class="header"><h1 class="h1">${SITE_NAME}</h1><p>${DEFAULT_DESCRIPTION}</p></header><div class="scroller">${testament('OT', '舊約聖經')}${testament('NT', '新約聖經')}</div></main>`;
+    return `<main class="screen static-shell"><div class="scroller home-scroller"><header class="header"><h1 class="h1">${SITE_NAME}</h1><p>${DEFAULT_DESCRIPTION}</p></header><div class="home-book-list">${testament('OT', '舊約聖經')}${testament('NT', '新約聖經')}</div></div></main>`;
   }
 
   if (route.screen === 'book') {
