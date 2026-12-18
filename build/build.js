@@ -18,6 +18,7 @@ const ROOT = path.join(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const ASSET_DIR = path.join(PUBLIC_DIR, 'assets');
 const POLICY_PAGES = ['/licenses/gfdl-1.1.txt', '/privacy'];
+const STATUS_BAR_BACKGROUND = '<div class="status-bar-background" aria-hidden="true"></div>';
 const TEMPLATE_PATH = path.join(__dirname, 'template.html');
 const DATA_PATH = path.join(__dirname, 'data.json');
 
@@ -59,7 +60,6 @@ function renderHead(route, data, assetManifest) {
   return `<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="聖經註釋">
 <title>${escapeHtml(seo.title)}</title>
 <meta name="description" content="${escapeHtml(seo.description)}">
@@ -92,6 +92,7 @@ function renderPage(route, data, assetManifest, version) {
 ${renderHead(route, data, assetManifest)}
 </head><body>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N69Z6PCK" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+${STATUS_BAR_BACKGROUND}
 <div id="app">${renderStaticRoute(route, data)}</div>
 <div id="pwa-status" class="pwa-status" role="status" aria-live="polite" hidden></div>
 <script>window.__PWA_CONFIG__=${JSON.stringify({ version, serviceWorkerUrl: '/service-worker.js' })};</script>
@@ -223,7 +224,7 @@ function main() {
   }
 
   const notFound = { screen: 'not-found', path: '/404', indexable: false };
-  const notFoundHtml = `<!DOCTYPE html><html lang="zh-TW"><head>${renderHead(notFound, data, assetManifest)}</head><body><div id="app">${renderStaticRoute(notFound, data)}</div></body></html>\n`;
+  const notFoundHtml = `<!DOCTYPE html><html lang="zh-TW"><head>${renderHead(notFound, data, assetManifest)}</head><body>${STATUS_BAR_BACKGROUND}<div id="app">${renderStaticRoute(notFound, data)}</div></body></html>\n`;
   fs.writeFileSync(path.join(PUBLIC_DIR, '404.html'), notFoundHtml);
   fs.writeFileSync(path.join(PUBLIC_DIR, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
   fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml(routes, data));
