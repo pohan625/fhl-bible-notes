@@ -27,6 +27,10 @@ __POSTHOG_SNIPPET__
 
 <style>
 :root {
+  --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  --reading-size: 17px;
+  --reading-leading: 1.8;
   --bg: #F7F0E3;
   --card-bg: #FFFFFF;
   --text: #1A1008;
@@ -41,6 +45,10 @@ __POSTHOG_SNIPPET__
   --accent: #7B2D3E;
   --accent-light: #F5E8EA;
   --accent-strong: #5e1d2d;
+}
+
+@media (min-width: 600px) {
+  :root { --reading-size: 18px; --reading-leading: 1.85; }
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -359,30 +367,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
   margin-bottom: 10px;
 }
 .intro-section-tag {
-  font-size: 15px;
-  font-weight: 700;
+  font: 700 15px/1.5 var(--serif);
   color: var(--accent);
   background: var(--accent-light);
   border-radius: 6px;
   padding: 3px 10px;
   letter-spacing: 0.3px;
-  font-family: 'Noto Serif TC', serif;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .intro-section-rule {
   flex: 1;
   height: 1px;
   background: var(--divider);
 }
-.intro-section-body {
-  font-size: var(--reading-size, 17px);
-  line-height: 1.95;
+/* Keep the chapter, preface and background notes at the same reading size. */
+.intro-section-body, .chapter-body, .preface-body {
+  font: 400 var(--reading-size)/var(--reading-leading) var(--sans);
   color: var(--text-soft);
-  font-family: 'Noto Serif TC', serif;
-  letter-spacing: 0.2px;
-  word-break: normal;
   overflow-wrap: anywhere;
-  line-break: auto;
 }
 /* Each intro line is rendered as a regular body paragraph — no heading
    typography, just a small gap between enumerated items. The visual
@@ -390,25 +392,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro-section-body .intro-line {
   margin: 0;
 }
-.intro-section-body .intro-line + .intro-line {
-  margin-top: 0.4em;
-}
-.intro-section-body .body-spacer {
-  height: 0.6em;
-}
+.intro-section-body .intro-line + .intro-line { margin-top: 0.55em; }
 .intro-empty-divider {
   margin-bottom: 16px;
 }
 .intro-empty-divider .intro-section-body { display: none; }
 
-.preface-body {
-  font-size: var(--reading-size, 16px);
-  line-height: 2.1;
-  color: var(--text-soft);
-  font-family: 'Noto Serif TC', serif;
-  white-space: pre-wrap;
-  letter-spacing: 0.3px;
-}
+.preface-body { white-space: pre-wrap; }
 
 /* ── Reading screen ── */
 .reading-toolbar {
@@ -464,29 +454,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: var(--text);
 }
 
-.chapter-title-block {
-  margin-bottom: 24px;
-}
+.chapter-title-block { margin-bottom: 18px; }
 
-.chapter-body {
-  font-size: var(--reading-size, 17px);
-  line-height: 1.95;
-  color: var(--text-soft);
-  font-family: 'Noto Serif TC', serif;
-  letter-spacing: 0.3px;
-  word-break: normal;
-  overflow-wrap: anywhere;
-  line-break: auto;
-}
 /* Each logical line is its own block with semantic class; visual hierarchy is
    conveyed through typography (size / weight / color / spacing) instead of
    left-indentation, which reads better on a narrow phone screen. */
 .ln {
   margin: 0;
 }
+.ln-h1, .ln-h2, .ln-h3 { font-family: var(--serif); }
 .ln-h1 {
-  font-family: 'Noto Serif TC', serif;
-  font-size: 1.2em;
+  font-size: 1.22em;
   font-weight: 700;
   color: var(--accent);
   margin-top: 1.5em;
@@ -495,7 +473,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 1.55;
 }
 .ln-h2 {
-  font-size: 1.1em;
+  font-size: 1.12em;
   font-weight: 700;
   color: var(--text);
   margin-top: 1.15em;
@@ -503,7 +481,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 1.6;
 }
 .ln-h3 {
-  font-size: 1.02em;
+  font-size: 1.04em;
   font-weight: 700;
   color: var(--text);
   margin-top: 0.95em;
@@ -529,45 +507,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .commentary-body > .ln:first-child { margin-top: 0; }
 .commentary-body > .body-spacer:first-child { display: none; }
 
-.ln-bullet { margin-top: 0.25em; line-height: 1.95; }
-.ln-thought {
-  margin-top: 0.25em;
-  line-height: 1.95;
-  color: var(--text-soft);
+.ln-h1 + .ln-h2, .ln-h2 + .ln-h3 { margin-top: 0.65em; }
+/* Keep continuation lines aligned with the text after ●, ◎ or ○. */
+.ln-bullet, .ln-thought, .ln-ref {
+  margin-top: 0.55em;
+  padding-inline-start: 1.1em;
+  text-indent: -1.1em;
 }
-.ln-ref {
-  font-size: 0.92em;
-  color: var(--sub);
-  margin-top: 0.2em;
-  line-height: 1.65;
-}
-.ln-note {
-  color: var(--accent);
-  font-weight: 600;
-  margin-top: 0.5em;
-  line-height: 1.85;
-}
-.ln-body { margin-top: 0.25em; line-height: 1.95; }
-.body-spacer {
-  height: 0.6em;
-}
+.ln-ref { font-size: 0.92em; color: #56564d; }
+.ln-note { color: var(--accent); font-weight: 600; margin-top: 0.5em; line-height: 1.85; }
+.ln-body { margin-top: 0.75em; }
+.body-spacer { height: 0.3em; }
 
-/* Inline markup styling — see renderInline() in the JS section.
-   .xref      = scripture cross-reference (raw markup #路 3:23-38|).
-                Burgundy accent + nowrap so a reference never breaks across lines.
-   .strong    = Hebrew/Greek Strong number (raw markup SNG05207 / SNH03091).
-                Slightly smaller and muted so they read as inline annotations
-                without competing with the body text. */
+/* Allow long lists of references to wrap, keeping each Strong number intact. */
 .source-link { color: var(--accent); text-underline-offset: 3px; overflow-wrap: anywhere; }
-.xref {
-  color: var(--accent);
-  white-space: nowrap;
-}
+.xref { color: #812f41; margin-inline: 0.08em; }
 .strong {
-  font-size: 0.82em;
-  color: var(--sub);
-  letter-spacing: 0.02em;
+  font: 500 0.85em/1.2 var(--sans);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: #605e54;
+  margin-inline: 0.14em;
   white-space: nowrap;
 }
 
@@ -893,6 +853,51 @@ a.back-btn, a.nav-btn, a.tab-bar-btn, a.about-entry-btn {
 .pwa-install-steps { margin: 10px 0 0 20px; color: var(--text-soft); line-height: 1.9; }
 .pwa-capability { margin-top: 10px; color: var(--accent); font-size: 13px; font-weight: 600; }
 
+/* The single-column reader uses a shorter measure than the desktop workspace. */
+:is(.screen-read, .screen-intro) .header {
+  border-bottom: 1px solid var(--divider);
+  padding-bottom: 14px;
+}
+.screen-read .scroller { padding: 24px 22px 96px; }
+.screen-intro .scroller { padding: 20px 22px 32px; }
+:is(.screen-intro, .screen-read) .scroller > * {
+  margin-inline: auto;
+  max-width: calc(34 * var(--reading-size));
+}
+
+@media (max-width: 959.98px) {
+  .screen-read, .screen-intro {
+    --gutter: clamp(16px, 4.6vw, 32px);
+    --sub: #675f55;
+  }
+  :is(.screen-read, .screen-intro) .scroller {
+    padding: 18px max(var(--gutter), env(safe-area-inset-right)) 36px max(var(--gutter), env(safe-area-inset-left));
+  }
+  :is(.screen-read, .screen-intro) .header, .chapter-nav-bar {
+    padding-inline-start: max(var(--gutter), env(safe-area-inset-left));
+    padding-inline-end: max(var(--gutter), env(safe-area-inset-right));
+  }
+  :is(.screen-read, .screen-intro) .h1, .nav-chapter { font-family: var(--serif); }
+  .chapter-nav-bar { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .font-controls { gap: 8px; padding: 6px 10px; }
+  .font-controls button { width: 44px; height: 44px; }
+  .font-controls .stepper { gap: 8px; }
+  .font-toggle-btn { color: var(--accent); }
+}
+@media (max-width: 599.98px) {
+  .chapter-title-block .h1 { font-size: 24px; }
+  .chapter-body :is(h2, h3, h4, h5, h6) { text-wrap: balance; }
+  .chapter-title-block .accent-rule { margin-top: 9px; }
+  .ln-bullet, .ln-thought, .ln-ref { padding-inline-start: 1em; text-indent: -1em; }
+}
+/* Leave more reading space when a phone is turned sideways. */
+@media (max-width: 959.98px) and (max-height: 480px) {
+  :is(.screen-read, .screen-intro) .header { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 4px; }
+  .screen-intro .header .kicker, .screen-intro .accent-rule { display: none; }
+  .screen-intro .header .h1 { font-size: 21px; }
+  .font-controls { margin-top: 2px; padding-block: 2px; }
+  .chapter-nav-bar { padding-top: 2px; }
+}
 /* Tablet and narrow split-screen windows keep the single-column reader. */
 @media (min-width: 600px) and (max-width: 959.98px) {
   body { background: #ece1cb; }
@@ -911,8 +916,6 @@ a.back-btn, a.nav-btn, a.tab-bar-btn, a.about-entry-btn {
     --border: #e3ded4;
     --paper: #fffefa;
     --width: min(92vw, 1224px);
-    --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
-    --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
   }
   body { font-family: var(--sans); }
   #app { max-width: none; }
@@ -1015,10 +1018,7 @@ a.back-btn, a.nav-btn, a.tab-bar-btn, a.about-entry-btn {
   .chapter-sidebar .chapter-card { height: 36px; box-shadow: none; border-radius: 7px; font-size: 15px; }
   .chapter-sidebar .chapter-card[aria-current] { background: var(--accent); border-color: var(--accent); color: white; }
   .reader-layout .header { padding: 14px 28px; }
-  .reader-layout .scroller > * {
-    max-width: calc(38 * var(--reading-size, 18px));
-    margin-inline: auto;
-  }
+  .reader-layout .scroller > * { max-width: calc(38 * var(--reading-size)); }
   .reader-layout .scroller { scrollbar-gutter: stable both-edges; }
   .reader-layout .h1 { font-size: 23px; }
   .reader-layout .kicker, .reader-layout .accent-rule { display: none; }
@@ -1028,35 +1028,6 @@ a.back-btn, a.nav-btn, a.tab-bar-btn, a.about-entry-btn {
   .chapter-nav-bar { background: none; border: 0; padding: 0 0 0 20px; margin-left: 20px; border-left: 1px solid var(--divider); }
   .chapter-nav-bar .nav-btn { width: auto; padding: 0 8px; font-size: 14px; }
 
-  /* Desktop commentary, background notes and author prefaces */
-  .intro-section-body, .chapter-body, .preface-body {
-    font-family: var(--sans);
-    line-height: 1.85;
-    letter-spacing: normal;
-    overflow-wrap: anywhere;
-  }
-  .intro-section-tag, .chapter-body :is(.ln-h1, .ln-h2, .ln-h3) { font-family: var(--serif); }
-  .ln-h1 { font-size: 1.22em; }
-  .ln-h2 { font-size: 1.12em; }
-  .ln-h3 { font-size: 1.04em; }
-  .ln-h1 + .ln-h2, .ln-h2 + .ln-h3 { margin-top: 0.65em; }
-  .ln-bullet, .ln-thought, .ln-ref {
-    margin-top: 0.55em;
-    line-height: inherit;
-    padding-inline-start: 1.1em;
-    text-indent: -1.1em;
-  }
-  .ln-ref { color: #56564d; }
-  .ln-body { margin-top: 0.75em; line-height: inherit; }
-  .intro-section-body .intro-line + .intro-line { margin-top: 0.55em; }
-  .chapter-body .body-spacer, .intro-section-body .body-spacer { height: 0.3em; }
-  .strong {
-    font: 500 0.85em/1.2 var(--sans);
-    font-variant-numeric: tabular-nums;
-    color: #605e54;
-    margin-inline: 0.14em;
-  }
-  .xref { color: #812f41; margin-inline: 0.08em; white-space: normal; }
   .chapter-body mark { background: #ffe49a; color: inherit; }
   .pwa-status { width: auto; font-size: 13px; border-radius: 8px; }
 }
@@ -1083,6 +1054,14 @@ a.back-btn, a.nav-btn, a.tab-bar-btn, a.about-entry-btn {
   .book-card { padding-block: clamp(3px, 2vh - 12px, 6px); }
   .testaments > section { padding-bottom: 12px; }
 }
+@media (min-width: 960px) and (pointer: coarse) {
+  .reader-layout .scroller > * { max-width: calc(34 * var(--reading-size)); }
+  .chapter-sidebar .chapter-grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  .chapter-sidebar .chapter-card { height: 44px; }
+  .reader-layout .stepper button { width: 44px; height: 44px; }
+  .reader-layout .chapter-nav-bar .nav-btn { height: 44px; }
+}
+
 </style>
 </head>
 <body>
@@ -1513,28 +1492,32 @@ const renderIntroLines = (text) => {
   return out;
 };
 
+// During initial render the scroller is detached, so read the responsive default from the root.
+function readingSize(scroller) {
+  const saved = scroller.style.getPropertyValue('--reading-size');
+  return parseInt(saved || getComputedStyle(document.documentElement).getPropertyValue('--reading-size'), 10);
+}
+
 /* A saved choice takes priority over the default for the current viewport. */
 function buildFontToolbar(scroller) {
   const savedSize = Number(localStorage.getItem('reading-font'));
-  let fontSize = savedSize >= 14 && savedSize <= 24 ? savedSize : (desktop.matches ? 18 : 17);
-  scroller.style.setProperty('--reading-size', fontSize + 'px');
+  if (savedSize >= 14 && savedSize <= 24) scroller.style.setProperty('--reading-size', savedSize + 'px');
   let visible = desktop.matches || state.showFontControls;
   const controls = el('div', {
     class: 'font-controls',
     style: { display: visible ? 'flex' : 'none' },
   });
-  const valSpan = el('span', { style: { color: 'var(--text)' } }, String(fontSize));
+  const valSpan = el('span', { style: { color: 'var(--text)' } }, String(readingSize(scroller)));
   const apply = (v) => {
     v = Math.max(14, Math.min(24, v));
-    const changed = v !== fontSize;
-    fontSize = v;
+    if (v === readingSize(scroller)) return;
     localStorage.setItem('reading-font', String(v));
     valSpan.textContent = String(v);
     scroller.style.setProperty('--reading-size', v + 'px');
-    if (changed) captureEvent('reading_font_size_changed', { font_size: v });
+    captureEvent('reading_font_size_changed', { font_size: v });
   };
-  const minus = el('button', { 'aria-label': '縮小字體', onclick: () => apply(fontSize - 1) }, '-');
-  const plus = el('button', { 'aria-label': '放大字體', onclick: () => apply(fontSize + 1) }, '+');
+  const minus = el('button', { 'aria-label': '縮小字體', onclick: () => apply(readingSize(scroller) - 1) }, '-');
+  const plus = el('button', { 'aria-label': '放大字體', onclick: () => apply(readingSize(scroller) + 1) }, '+');
   const stepper = el('div', { class: 'stepper' }, minus, valSpan, plus);
   controls.appendChild(el('span', null, '字體大小'));
   controls.appendChild(stepper);
@@ -2201,7 +2184,7 @@ function renderIntro(book, view) {
   if (!meta) return renderHome();
   const screen = el('main', { class: 'screen' });
 
-  const header = el('div', { class: 'header', style: { borderBottom: '1px solid var(--divider)', paddingBottom: '14px' } });
+  const header = el('div', { class: 'header' });
 
   // Top row: back button + (later) font-size toggle.
   const topRow = el('div', { class: 'reading-toolbar' });
@@ -2221,7 +2204,7 @@ function renderIntro(book, view) {
   header.appendChild(el('div', { class: 'accent-rule' }));
 
   // Body content (built first so we can wire it to the font-size toolbar).
-  const scroller = el('div', { class: 'scroller', style: { padding: '20px 22px 32px' } });
+  const scroller = el('div', { class: 'scroller' });
 
   if (isAuthor) {
     const preface = DATA.authorPrefaces[book];
@@ -2310,7 +2293,7 @@ function renderRead(book, chapter) {
   if (!meta) return renderHome();
   const screen = el('main', { class: 'screen' });
 
-  const header = el('div', { class: 'header', style: { borderBottom: '1px solid var(--divider)', paddingBottom: '14px' } });
+  const header = el('div', { class: 'header' });
 
   const text = (DATA.chapters[book] || {})[String(chapter)] || '';
   const bodyText = el('div', { class: 'chapter-body commentary-body' });
@@ -2318,7 +2301,7 @@ function renderRead(book, chapter) {
 
   const toolbar = el('div', { class: 'reading-toolbar' });
   const title = el('h1', { class: 'h1 md' }, book + ' 第 ' + chapter + ' 章');
-  const scroller = el('div', { class: 'scroller', style: { padding: '24px 22px 96px' } });
+  const scroller = el('div', { class: 'scroller' });
   const fontTb = buildFontToolbar(scroller);
   header.appendChild(toolbar);
   if (desktop.matches) {
@@ -2329,7 +2312,7 @@ function renderRead(book, chapter) {
     toolbar.append(back, el('div', { class: 'tool-row' }, fontTb.toggleBtn));
     header.appendChild(fontTb.controls);
     scroller.appendChild(el('div', { class: 'chapter-title-block' },
-      el('div', { class: 'kicker' }, '第 ' + chapter + ' 章'), title,
+      title,
       el('div', { class: 'accent-rule' })
     ));
   }
@@ -2476,6 +2459,13 @@ function registerPwa() {
     }
   });
 }
+
+// CSS handles reflow at 600px. Synchronise the size indicator without rebuilding the page.
+window.matchMedia('(min-width: 600px)').addEventListener('change', () => {
+  const scroller = document.querySelector('.screen-read .scroller, .screen-intro .scroller');
+  const value = document.querySelector('.stepper span');
+  if (scroller && value) value.textContent = readingSize(scroller);
+});
 
 desktop.addEventListener('change', () => {
   const previous = document.querySelector('.scroller');
