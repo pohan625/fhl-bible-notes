@@ -229,8 +229,9 @@ const state = {
   fullSearchQuery: '',
   fullSearchScroll: 0,
   lastSearchTracked: '',
-  fontSize: parseInt(localStorage.getItem('reading-font') || '17', 10),
   showFontControls: false,
+  chapterScroll: null,
+  searchTarget: null,
 };
 
 function captureEvent(name, properties) {
@@ -301,7 +302,8 @@ const nb = (text) => {
  * Plain text segments still go through nb() so multi-character book
  * abbreviations + verse ranges stay un-breakable on narrow screens.
  */
-const INLINE_MARKUP_RE = /#([^|\n]+)\||SN[GH]\d{5}/g;
+/* Only parse plain HTTP(S) anchors, never insert upstream HTML. */
+const INLINE_MARKUP_RE = /#([^|\n]+)\||SN[GH]\d{5}|<a href="(https?:\/\/[^"<>\s]+)">([^<>]+)<\/a>/g;
 const renderInline = (text) => {
   if (!text) return [];
   const out = [];
@@ -315,6 +317,8 @@ const renderInline = (text) => {
     if (m[0].charCodeAt(0) === 35 /* '#' */) {
       // Cross-reference; m[1] is the captured ref content (no # or |).
       out.push(el('span', { class: 'xref' }, nb(m[1])));
+    } else if (m[2]) {
+      out.push(el('a', { class: 'source-link', href: m[2], target: '_blank', rel: 'noopener noreferrer' }, m[3]));
     } else {
       // Strong number — emit verbatim, distinct font.
       out.push(el('span', { class: 'strong' }, m[0]));
@@ -412,36 +416,34 @@ const renderIntroLines = (text) => {
   return out;
 };
 
-/* === Font-size toolbar (shared by Reading / Intro / Preface screens) ===
- * `bodies` is an array of elements whose font-size we want to control. Returns
- * { toggleBtn, controlsBar } so callers can mount them however the layout
- * needs. The toolbar reflects and updates the global `state.fontSize`, so the
- * size stays consistent when navigating between chapter and intro/preface.
- */
-function buildFontToolbar(bodies) {
-  let visible = !!state.showFontControls;
+/* A saved choice takes priority over the default for the current viewport. */
+function buildFontToolbar(scroller) {
+  const savedSize = Number(localStorage.getItem('reading-font'));
+  let fontSize = savedSize >= 14 && savedSize <= 24 ? savedSize : (desktop.matches ? 18 : 17);
+  scroller.style.setProperty('--reading-size', fontSize + 'px');
+  let visible = desktop.matches || state.showFontControls;
   const controls = el('div', {
     class: 'font-controls',
     style: { display: visible ? 'flex' : 'none' },
   });
-  const valSpan = el('span', { style: { color: 'var(--text)' } }, String(state.fontSize));
+  const valSpan = el('span', { style: { color: 'var(--text)' } }, String(fontSize));
   const apply = (v) => {
     v = Math.max(14, Math.min(24, v));
-    const changed = v !== state.fontSize;
-    state.fontSize = v;
+    const changed = v !== fontSize;
+    fontSize = v;
     localStorage.setItem('reading-font', String(v));
     valSpan.textContent = String(v);
-    for (const b of bodies) if (b) b.style.fontSize = v + 'px';
+    scroller.style.setProperty('--reading-size', v + 'px');
     if (changed) captureEvent('reading_font_size_changed', { font_size: v });
   };
-  const minus = el('button', { onclick: () => apply(state.fontSize - 1) }, '-');
-  const plus = el('button', { onclick: () => apply(state.fontSize + 1) }, '+');
+  const minus = el('button', { 'aria-label': '縮小字體', onclick: () => apply(fontSize - 1) }, '-');
+  const plus = el('button', { 'aria-label': '放大字體', onclick: () => apply(fontSize + 1) }, '+');
   const stepper = el('div', { class: 'stepper' }, minus, valSpan, plus);
   controls.appendChild(el('span', null, '字體大小'));
   controls.appendChild(stepper);
 
   const toggleBtn = el('button', {
-    class: 'icon-btn font-toggle-btn',
+    class: 'icon-btn font-toggle-btn', 'aria-label': '調整字體大小',
     onclick: () => {
       visible = !visible;
       state.showFontControls = visible;
@@ -488,6 +490,7 @@ function routeLink(route, attrs, ...children) {
 }
 
 const ICONS = {
+  info: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>',
   search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   close: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   chevronLeft: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -534,6 +537,115 @@ function renderTabBar(active) {
   return bar;
 }
 
+/* === Desktop navigation and book directory === */
+const desktop = window.matchMedia('(min-width: 960px)');
+
+function desktopHeader(route) {
+  const resetDirectory = () => {
+    state.homeSearch = '';
+    state.homeScroll = 0;
+    if (route.screen === 'home') render();
+  };
+  const brand = routeLink({ screen: 'home' }, { class: 'brand', onclick: resetDirectory },
+    el('img', { src: '/icons/favicon.svg?v=5-split', alt: '', width: 50, height: 50 }),
+    '信望愛聖經註釋');
+  const links = el('nav', { 'aria-label': '主選單' });
+  for (const [screen, label, glyph] of [
+    ['home', '書卷目錄', 'book'], ['search', '全文搜尋', 'searchTab'], ['about', '關於', 'info'],
+  ]) {
+    const current = screen === route.screen ? 'page' : screen === 'home' && route.book ? 'location' : null;
+    links.appendChild(routeLink({ screen }, {
+      'aria-current': current,
+      onclick: () => {
+        if (screen === 'home') resetDirectory();
+        if (screen === 'about') captureEvent('about_opened', { source: 'desktop_header' });
+      },
+    }, icon(glyph), label));
+  }
+  return el('header', { class: 'masthead' }, el('div', { class: 'masthead-inner' }, brand, links));
+}
+
+// Small decorative landscapes in the two directory headings.
+function landscape(old) {
+  const scene = old ? `
+    <path opacity=".16" d="M0 94L38 70 55 74 100 49 120 56 157 40 176 52 207 37 248 52 280 29 320 46V96H0Z"/>
+    <path opacity=".28" d="M24 96Q62 79 91 76L146 55 176 66 230 50 282 59 320 48V96Z"/>
+    <path opacity=".44" d="M52 96Q140 66 185 72T320 54V96Z"/>
+    <path opacity=".74" d="M145 96Q192 75 239 80T320 65V96Z"/>
+    <g transform="translate(235 79)" fill="currentColor">
+      <path d="M-3 1Q2-8-8-19L-3-16-2-25 1-12 9-20 2-8 3 1Z"/>
+      <path d="M-19-15q-11-1-6-9-4-5 5-7 2-8 10-6 6-7 12-2 9-3 13 4 11-1 10 8 10 8-6 10-4 6-13 2l-5-3q-5 5-11 1-5 5-9 2"/>
+    </g>
+    <path d="M273 75l1-11q-6 1 0-26 7 26 2 26l1 11m8-4 1-8q-5 2 0-20 6 21 2 20l1 8"/> `
+  : `
+    <path opacity=".18" d="M0 74L45 54 88 61 123 43 158 58 176 54 211 65 254 47 281 55 320 39V96H0Z"/>
+    <path opacity=".32" d="M20 78Q102 46 173 74L226 71 278 62 320 48V79Z"/>
+    <path opacity=".25" d="M0 76H320V96H0Z"/>
+    <path opacity=".48" d="M320 61L237 76H320ZM0 66Q90 66 160 76H0Z"/>
+    <path d="M192 74h59l-10 6h-40ZM223 71V22h-2v49Zm-5-4V27q-6 18-22 40Zm8 1h20l-20-35q5 21 0 35Z"/>
+    <path stroke="currentColor" stroke-width="1.4" opacity=".45" d="M171 83h77m-51 4h27m-10 5h24m22-10h36M96 87h56m127 4h37M126 80h31"/>`;
+  return el('span', { class: 'landscape', 'aria-hidden': 'true', html:
+    `<svg viewBox="0 0 320 96" fill="currentColor"><circle cx="143" cy="38" r="22" fill="#e4b269" opacity=".68"/>
+    <path d="M66 31q5-1 8 3 3-6 9-6m5-7q5-1 7 2 3-5 8-5m65 12q4-1 6 2 2-4 6-4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.5"/>${scene}</svg>` });
+}
+
+function testamentTitle(old, query) {
+  const books = (old ? OT_BOOKS : NT_BOOKS).filter(name => name.includes(query));
+  const chapters = books.reduce((sum, book) => sum + BOOK_INDEX[book].chapterCount, 0);
+  return el('div', { class: 'testament-title' }, landscape(old),
+    el('h2', null, old ? '舊約' : '新約'),
+    el('span', null, books.length + ' 卷 · ' + chapters + ' 章'));
+}
+
+function bookSelector(book) {
+  const select = el('select', {
+    'aria-label': '切換書卷',
+    onchange: () => go({ screen: 'book', book: select.value }),
+  });
+  for (const [label, books] of [['舊約', OT_BOOKS], ['新約', NT_BOOKS]]) {
+    select.appendChild(el('optgroup', { label }, books.map(name => el('option', { selected: name === book }, name))));
+  }
+  return el('label', { class: 'book-selector' }, select, icon('chevronRight'));
+}
+
+function chapterSidebar(route) {
+  const { book, chapter, view } = route;
+  const meta = BOOK_INDEX[book];
+  const aside = el('nav', { class: 'chapter-sidebar', 'aria-label': '書卷與章節' }, bookSelector(book));
+  for (const [key, title, glyph, available] of [
+    ['author', '註釋作者前言', 'person', meta.hasAuthor],
+    ['background', '查經背景資料', 'notes', meta.hasIntro],
+  ]) {
+    if (available) aside.appendChild(routeLink({ screen: 'intro', book, view: key }, {
+      class: 'side-intro', 'aria-current': view === key ? 'page' : null,
+    }, icon(glyph), title));
+  }
+  aside.appendChild(routeLink({ screen: 'book', book }, { class: 'chapter-label' },
+    '章節', el('span', null, '共 ' + meta.chapterCount + ' 章')));
+  const grid = chapterGrid(book, chapter);
+  grid.addEventListener('scroll', () => { state.chapterScroll = { book, top: grid.scrollTop }; });
+  aside.appendChild(grid);
+  requestAnimationFrame(() => {
+    if (state.chapterScroll?.book === book) grid.scrollTop = state.chapterScroll.top;
+    const active = grid.querySelector('[aria-current]');
+    if (active) active.scrollIntoView({ block: 'nearest' });
+  });
+  return aside;
+}
+
+function chapterGrid(book, current) {
+  const grid = el('div', { class: 'chapter-grid' });
+  for (let i = 1; i <= BOOK_INDEX[book].chapterCount; i++) {
+    grid.appendChild(routeLink({ screen: 'read', book, chapter: i }, {
+      class: 'chapter-card', 'aria-label': '第 ' + i + ' 章', 'aria-current': current === i ? 'page' : null,
+      onclick: () => captureEvent('commentary_chapter_opened', bookTrackingProperties(book, {
+        chapter: i, source: 'chapter_grid',
+      })),
+    }, String(i)));
+  }
+  return grid;
+}
+
 /* === Screens === */
 function renderHome() {
   const screen = el('main', { class: 'screen' });
@@ -541,7 +653,8 @@ function renderHome() {
   // Header
   const header = el('div', { class: 'header' });
   const titleRow = el('div', { class: 'home-title-row' });
-  titleRow.appendChild(el('h1', { class: 'h1' }, '信望愛聖經註釋'));
+  titleRow.appendChild(el('h1', { class: 'h1' }, desktop.matches ? '書卷目錄' : '信望愛聖經註釋'));
+  if (desktop.matches) titleRow.appendChild(el('span', { class: 'total' }, '66 卷 · 1,189 章'));
   titleRow.appendChild(routeLink({ screen: 'about' }, {
     class: 'about-entry-btn',
     onclick: () => {
@@ -553,24 +666,25 @@ function renderHome() {
   // Search (book names only — full-text search lives in the dedicated 搜尋 tab)
   const searchInput = el('input', {
     type: 'search',
-    placeholder: '搜尋書卷（跨舊約新約）...',
+    'aria-label': '搜尋書卷', placeholder: desktop.matches ? '搜尋書卷名稱' : '搜尋書卷（跨舊約新約）...',
     value: state.homeSearch,
     oninput: (e) => { state.homeSearch = e.target.value; renderCategories(); },
   });
   const clearBtn = el('button', {
-    class: 'icon-btn',
+    class: 'icon-btn', 'aria-label': '清除搜尋',
     style: { display: state.homeSearch ? 'inline-flex' : 'none', color: 'var(--sub)' },
     onclick: () => { state.homeSearch = ''; searchInput.value = ''; clearBtn.style.display = 'none'; renderCategories(); },
   });
   clearBtn.appendChild(icon('close'));
   const searchBox = el('div', { class: 'search' }, icon('search'), searchInput, clearBtn);
+  if (desktop.matches) searchBox.appendChild(el('kbd', null, '/'));
   header.appendChild(searchBox);
 
   // Tabs
   const otBtn = el('button', { class: 'tab-btn' + (state.homeTab === 'ot' ? ' active' : ''), onclick: () => setTab('ot') }, '舊約');
   const ntBtn = el('button', { class: 'tab-btn' + (state.homeTab === 'nt' ? ' active' : ''), onclick: () => setTab('nt') }, '新約');
   const tabRow = el('div', { class: 'tab-row' }, otBtn, ntBtn);
-  header.appendChild(tabRow);
+  if (!desktop.matches) header.appendChild(tabRow);
 
   function setTab(t) {
     state.homeTab = t;
@@ -587,36 +701,39 @@ function renderHome() {
   function renderCategories() {
     list.innerHTML = '';
     clearBtn.style.display = state.homeSearch ? 'inline-flex' : 'none';
-    const cats = state.homeSearch
-      ? [...OT_CATEGORIES, ...NT_CATEGORIES]
-      : (state.homeTab === 'ot' ? OT_CATEGORIES : NT_CATEGORIES);
     const q = state.homeSearch.trim();
-    let any = false;
-    for (const cat of cats) {
-      const books = cat.books.filter((b) => !q || b.includes(q));
-      if (books.length === 0) continue;
-      any = true;
-      const block = el('div', { class: 'cat-block' });
-      block.appendChild(el('div', { class: 'cat-head' },
-        el('div', { class: 'cat-tag' }, cat.label),
-        el('div', { class: 'cat-rule' }),
-        el('div', { class: 'cat-count' }, books.length + '卷')
-      ));
-      const grid = el('div', { class: 'book-grid' });
-      for (const book of books) {
-        grid.appendChild(routeLink({ screen: 'book', book }, {
-          class: 'book-card',
-          onclick: () => {
-            captureEvent('bible_book_selected', bookTrackingProperties(book, {
-              source: state.homeSearch ? 'home_search' : 'book_list',
-            }));
-          },
-        }, book));
+    const groups = el('div', { class: 'testaments' });
+    for (const old of [true, false]) {
+      if (!desktop.matches && !q && old !== (state.homeTab === 'ot')) continue;
+      const panel = el('section', { class: old ? 'old' : 'new' });
+      for (const cat of old ? OT_CATEGORIES : NT_CATEGORIES) {
+        const books = cat.books.filter(b => !q || b.includes(q));
+        if (!books.length) continue;
+        if (desktop.matches && !panel.childElementCount) panel.appendChild(testamentTitle(old, q));
+        const block = el('div', { class: 'cat-block' });
+        block.appendChild(el('div', { class: 'cat-head' },
+          el('div', { class: 'cat-tag' }, cat.label),
+          el('div', { class: 'cat-rule' }),
+          el('div', { class: 'cat-count' }, books.length + '卷')
+        ));
+        const grid = el('div', { class: 'book-grid' });
+        for (const book of books) {
+          grid.appendChild(routeLink({ screen: 'book', book }, {
+            class: 'book-card',
+            onclick: () => {
+              captureEvent('bible_book_selected', bookTrackingProperties(book, {
+                source: state.homeSearch ? 'home_search' : 'book_list',
+              }));
+            },
+          }, book));
+        }
+        block.appendChild(grid);
+        panel.appendChild(block);
       }
-      block.appendChild(grid);
-      list.appendChild(block);
+      if (panel.childElementCount) groups.appendChild(panel);
     }
-    if (!any) {
+    list.appendChild(groups);
+    if (!groups.childElementCount) {
       list.appendChild(el('div', { class: 'empty' }, '找不到符合的書卷。'));
     } else {
       list.appendChild(el('div', { class: 'home-updated-at' }, '最後更新：' + LAST_UPDATED_DATE));
@@ -625,6 +742,14 @@ function renderHome() {
 
   renderCategories();
 
+  if (desktop.matches) {
+    searchInput.addEventListener('input', () => { scroller.scrollTop = 0; });
+    searchInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing && state.homeSearch.trim()) {
+        list.querySelector('.book-card')?.click();
+      }
+    });
+  }
   // Restore scroll on this screen.
   requestAnimationFrame(() => { scroller.scrollTop = state.homeScroll; });
   scroller.addEventListener('scroll', () => { state.homeScroll = scroller.scrollTop; });
@@ -787,7 +912,7 @@ function renderSearch() {
 
   const searchInput = el('input', {
     type: 'search',
-    placeholder: '輸入關鍵字（如「以馬內利」）...',
+    'aria-label': '搜尋全部章節註釋', placeholder: '輸入關鍵字（如「以馬內利」）...',
     value: state.fullSearchQuery,
     oninput: (e) => {
       state.fullSearchQuery = e.target.value;
@@ -796,7 +921,7 @@ function renderSearch() {
     },
   });
   const clearBtn = el('button', {
-    class: 'icon-btn',
+    class: 'icon-btn', 'aria-label': '清除搜尋',
     style: { display: state.fullSearchQuery ? 'inline-flex' : 'none', color: 'var(--sub)' },
     onclick: () => {
       state.fullSearchQuery = '';
@@ -819,7 +944,12 @@ function renderSearch() {
   let renderTimer = null;
   function scheduleRender() {
     if (renderTimer) clearTimeout(renderTimer);
-    renderTimer = setTimeout(() => { renderTimer = null; renderResults(); }, 160);
+    renderTimer = setTimeout(() => {
+      renderTimer = null;
+      if (!screen.isConnected) return;
+      renderResults();
+      scroller.scrollTop = 0;
+    }, 160);
   }
 
   function renderResults() {
@@ -860,6 +990,7 @@ function renderSearch() {
       const card = routeLink({ screen: 'read', book: h.book, chapter: h.chapter }, {
         class: 'search-result',
         onclick: () => {
+          if (desktop.matches) state.searchTarget = q;
           captureEvent('commentary_chapter_opened', bookTrackingProperties(h.book, {
             chapter: h.chapter,
             source: 'full_text_search_result',
@@ -887,7 +1018,7 @@ function renderSearch() {
     requestAnimationFrame(() => searchInput.focus());
   }
 
-  screen.appendChild(renderTabBar('search'));
+  if (!desktop.matches) screen.appendChild(renderTabBar('search'));
   return screen;
 }
 
@@ -901,6 +1032,7 @@ function renderBook(book) {
   back.appendChild(icon('chevronLeft'));
   back.appendChild(document.createTextNode('書卷'));
   header.appendChild(back);
+  if (desktop.matches) header.appendChild(bookSelector(book));
   header.appendChild(el('div', { class: 'kicker' }, '選擇章節'));
   header.appendChild(el('h1', { class: 'h1 lg' }, book));
   header.appendChild(el('div', { class: 'subline' }, '共 ' + meta.chapterCount + ' 章'));
@@ -961,20 +1093,7 @@ function renderBook(book) {
     scroller.appendChild(cards);
   }
 
-  // Chapter grid
-  const grid = el('div', { class: 'chapter-grid' });
-  for (let i = 1; i <= meta.chapterCount; i++) {
-    grid.appendChild(routeLink({ screen: 'read', book, chapter: i }, {
-      class: 'chapter-card',
-      onclick: () => {
-        captureEvent('commentary_chapter_opened', bookTrackingProperties(book, {
-          chapter: i,
-          source: 'chapter_grid',
-        }));
-      },
-    }, String(i)));
-  }
-  scroller.appendChild(grid);
+  scroller.appendChild(chapterGrid(book));
 
   screen.appendChild(scroller);
   return screen;
@@ -1006,15 +1125,13 @@ function renderIntro(book, view) {
 
   // Body content (built first so we can wire it to the font-size toolbar).
   const scroller = el('div', { class: 'scroller', style: { padding: '20px 22px 32px' } });
-  const fontBodies = [];
 
   if (isAuthor) {
     const preface = DATA.authorPrefaces[book];
     if (!preface) {
       scroller.appendChild(el('div', { class: 'empty' }, '暫無作者序'));
     } else {
-      const body = el('div', { class: 'preface-body', style: { fontSize: state.fontSize + 'px' } }, nb(preface));
-      fontBodies.push(body);
+      const body = el('div', { class: 'preface-body' }, nb(preface));
       scroller.appendChild(body);
     }
   } else {
@@ -1044,9 +1161,8 @@ function renderIntro(book, view) {
           head.appendChild(el('div', { class: 'intro-section-rule' }));
           sect.appendChild(head);
         }
-        const body = el('div', { class: 'intro-section-body', style: { fontSize: state.fontSize + 'px' } });
+        const body = el('div', { class: 'intro-section-body' });
         for (const node of renderIntroLines(sec.body)) body.appendChild(node);
-        fontBodies.push(body);
         sect.appendChild(body);
         scroller.appendChild(sect);
       }
@@ -1056,10 +1172,13 @@ function renderIntro(book, view) {
   scroller.appendChild(readingCredit());
 
   // Mount the font-size toolbar (visible only when the page has scalable text).
-  if (fontBodies.length > 0) {
-    const fontTb = buildFontToolbar(fontBodies);
-    tools.appendChild(fontTb.toggleBtn);
-    fontControlsSlot.appendChild(fontTb.controls);
+  if (scroller.querySelector('.preface-body, .intro-section-body')) {
+    const fontTb = buildFontToolbar(scroller);
+    if (desktop.matches) tools.appendChild(fontTb.controls);
+    else {
+      tools.appendChild(fontTb.toggleBtn);
+      fontControlsSlot.appendChild(fontTb.controls);
+    }
   }
 
   screen.appendChild(header);
@@ -1073,6 +1192,22 @@ function truncTitle(t) {
   return s.length > 16 ? s.slice(0, 16) + '…' : s;
 }
 
+// Keep the search term out of shared URLs. Mark only rendered text, preserving links.
+function highlightMatch(body, query) {
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const index = node.data.indexOf(query);
+    if (index < 0) continue;
+    const match = node.splitText(index);
+    match.splitText(query.length);
+    const mark = el('mark', null, match.data);
+    match.replaceWith(mark);
+    requestAnimationFrame(() => mark.scrollIntoView({ block: 'center' }));
+    break;
+  }
+}
+
 function renderRead(book, chapter) {
   const meta = BOOK_INDEX[book];
   if (!meta) return renderHome();
@@ -1081,29 +1216,28 @@ function renderRead(book, chapter) {
   const header = el('div', { class: 'header', style: { borderBottom: '1px solid var(--divider)', paddingBottom: '14px' } });
 
   const text = (DATA.chapters[book] || {})[String(chapter)] || '';
-  const bodyText = el('div', { class: 'chapter-body commentary-body', style: { fontSize: state.fontSize + 'px' } });
+  const bodyText = el('div', { class: 'chapter-body commentary-body' });
   for (const node of renderCommentaryLines(text || '')) bodyText.appendChild(node);
 
-  const fontTb = buildFontToolbar([bodyText]);
-
   const toolbar = el('div', { class: 'reading-toolbar' });
-  const back = routeLink({ screen: 'book', book }, { class: 'back-btn', style: { marginBottom: '0' } });
-  back.appendChild(icon('chevronLeft'));
-  back.appendChild(document.createTextNode(book));
-  toolbar.appendChild(back);
-  toolbar.appendChild(el('div', { class: 'tool-row' }, fontTb.toggleBtn));
+  const title = el('h1', { class: 'h1 md' }, book + ' 第 ' + chapter + ' 章');
+  const scroller = el('div', { class: 'scroller', style: { padding: '24px 22px 96px' } });
+  const fontTb = buildFontToolbar(scroller);
   header.appendChild(toolbar);
-  header.appendChild(fontTb.controls);
-
+  if (desktop.matches) {
+    toolbar.append(title, fontTb.controls);
+  } else {
+    const back = routeLink({ screen: 'book', book }, { class: 'back-btn', style: { marginBottom: '0' } },
+      icon('chevronLeft'), book);
+    toolbar.append(back, el('div', { class: 'tool-row' }, fontTb.toggleBtn));
+    header.appendChild(fontTb.controls);
+    scroller.appendChild(el('div', { class: 'chapter-title-block' },
+      el('div', { class: 'kicker' }, '第 ' + chapter + ' 章'), title,
+      el('div', { class: 'accent-rule' })
+    ));
+  }
   screen.appendChild(header);
 
-  // Body
-  const scroller = el('div', { class: 'scroller', style: { padding: '24px 22px 96px' } });
-  scroller.appendChild(el('div', { class: 'chapter-title-block' },
-    el('div', { class: 'kicker' }, '第 ' + chapter + ' 章'),
-    el('h1', { class: 'h1 md' }, book + ' 第 ' + chapter + ' 章'),
-    el('div', { class: 'accent-rule' })
-  ));
   if (!text) {
     scroller.appendChild(el('div', { class: 'empty' },
       '本章暫無註釋內容。',
@@ -1117,8 +1251,7 @@ function renderRead(book, chapter) {
 
   screen.appendChild(scroller);
 
-  // Persistent bottom chapter nav bar
-  const navBar = el('div', { class: 'chapter-nav-bar' });
+  const navBar = el('nav', { class: 'chapter-nav-bar', 'aria-label': '切換章節' });
 
   const chevL = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const chevR = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1151,17 +1284,25 @@ function renderRead(book, chapter) {
     : el('span', { class: 'nav-btn', title: '下一章', 'aria-disabled': 'true' });
   nextBtn.innerHTML = chevR;
 
-  const center = el('div', { class: 'nav-center' });
-  center.appendChild(el('div', { class: 'nav-chapter' }, '第 ' + chapter + ' 章'));
-  center.appendChild(el('div', { class: 'nav-book' }, book + '　' + chapter + ' / ' + meta.chapterCount));
+  if (desktop.matches) {
+    prevBtn.append('上一章');
+    nextBtn.prepend('下一章');
+    prevBtn.title = '上一章（←）';
+    nextBtn.title = '下一章（→）';
+    navBar.append(prevBtn, nextBtn);
+    toolbar.appendChild(navBar);
+  } else {
+    const center = el('div', { class: 'nav-center' });
+    center.appendChild(el('div', { class: 'nav-chapter' }, '第 ' + chapter + ' 章'));
+    center.appendChild(el('div', { class: 'nav-book' }, book + '　' + chapter + ' / ' + meta.chapterCount));
+    navBar.append(prevBtn, center, nextBtn);
+    screen.appendChild(navBar);
+  }
 
-  navBar.appendChild(prevBtn);
-  navBar.appendChild(center);
-  navBar.appendChild(nextBtn);
-  screen.appendChild(navBar);
-
-  // Scroll body to top on chapter change.
-  requestAnimationFrame(() => { scroller.scrollTop = 0; });
+  if (state.searchTarget) {
+    highlightMatch(bodyText, state.searchTarget);
+    state.searchTarget = null;
+  }
   return screen;
 }
 
@@ -1178,7 +1319,13 @@ function render() {
   else if (route.screen === 'intro') screen = renderIntro(route.book, route.view);
   else if (route.screen === 'read') screen = renderRead(route.book, route.chapter);
   else screen = renderHome();
-  root.appendChild(screen);
+  screen.classList.add('screen-' + route.screen);
+  if (desktop.matches) {
+    root.appendChild(desktopHeader(route));
+    if (BOOK_INDEX[route.book] && (route.screen === 'read' || route.screen === 'intro')) {
+      root.appendChild(el('div', { class: 'reader-layout' }, chapterSidebar(route), screen));
+    } else root.appendChild(screen);
+  } else root.appendChild(screen);
   window.scrollTo(0, 0);
 }
 
@@ -1232,6 +1379,41 @@ function registerPwa() {
     }
   });
 }
+
+desktop.addEventListener('change', () => {
+  const previous = document.querySelector('.scroller');
+  const progress = previous.scrollTop / Math.max(1, previous.scrollHeight - previous.clientHeight);
+  render();
+  requestAnimationFrame(() => {
+    const next = document.querySelector('.scroller');
+    next.scrollTop = progress * (next.scrollHeight - next.clientHeight);
+  });
+});
+
+window.addEventListener('keydown', event => {
+  if (!desktop.matches || event.defaultPrevented || event.isComposing || event.altKey ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.target.isContentEditable ||
+      event.target.closest('input, select, textarea')) return;
+  if (['PageDown', 'PageUp', 'Home', 'End'].includes(event.key) && event.target === document.body) {
+    const area = document.querySelector('.scroller');
+    if (!area) return;
+    event.preventDefault();
+    if (event.key === 'Home' || event.key === 'End') area.scrollTop = event.key === 'Home' ? 0 : area.scrollHeight;
+    else area.scrollBy(0, (area.clientHeight - 40) * (event.key === 'PageDown' ? 1 : -1));
+  } else if (event.key === '/') {
+    event.preventDefault();
+    if (!document.querySelector('.search input')) go({ screen: 'search' });
+    document.querySelector('.search input')?.select();
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    if (!window.getSelection().isCollapsed) return;
+    const direction = event.key === 'ArrowLeft' ? 'first' : 'last';
+    const link = document.querySelector('.chapter-nav-bar a:' + direction + '-child');
+    if (link) {
+      event.preventDefault();
+      link.click();
+    }
+  }
+});
 
 window.addEventListener('popstate', () => { render(); trackPageview(); });
 render();
