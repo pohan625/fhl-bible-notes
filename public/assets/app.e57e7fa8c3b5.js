@@ -229,7 +229,6 @@ const state = {
   fullSearchQuery: '',
   fullSearchScroll: 0,
   lastSearchTracked: '',
-  fontSize: parseInt(localStorage.getItem('reading-font') || '17', 10),
   showFontControls: false,
   chapterScroll: null,
   searchTarget: null,
@@ -417,30 +416,28 @@ const renderIntroLines = (text) => {
   return out;
 };
 
-/* === Font-size toolbar (shared by Reading / Intro / Preface screens) ===
- * `bodies` is an array of elements whose font-size we want to control. Returns
- * { toggleBtn, controlsBar } so callers can mount them however the layout
- * needs. The toolbar reflects and updates the global `state.fontSize`, so the
- * size stays consistent when navigating between chapter and intro/preface.
- */
-function buildFontToolbar(bodies) {
+/* A saved choice takes priority over the default for the current viewport. */
+function buildFontToolbar(scroller) {
+  const savedSize = Number(localStorage.getItem('reading-font'));
+  let fontSize = savedSize >= 14 && savedSize <= 24 ? savedSize : (desktop.matches ? 18 : 17);
+  scroller.style.setProperty('--reading-size', fontSize + 'px');
   let visible = desktop.matches || state.showFontControls;
   const controls = el('div', {
     class: 'font-controls',
     style: { display: visible ? 'flex' : 'none' },
   });
-  const valSpan = el('span', { style: { color: 'var(--text)' } }, String(state.fontSize));
+  const valSpan = el('span', { style: { color: 'var(--text)' } }, String(fontSize));
   const apply = (v) => {
     v = Math.max(14, Math.min(24, v));
-    const changed = v !== state.fontSize;
-    state.fontSize = v;
+    const changed = v !== fontSize;
+    fontSize = v;
     localStorage.setItem('reading-font', String(v));
     valSpan.textContent = String(v);
-    for (const b of bodies) if (b) b.style.fontSize = v + 'px';
+    scroller.style.setProperty('--reading-size', v + 'px');
     if (changed) captureEvent('reading_font_size_changed', { font_size: v });
   };
-  const minus = el('button', { 'aria-label': '縮小字體', onclick: () => apply(state.fontSize - 1) }, '-');
-  const plus = el('button', { 'aria-label': '放大字體', onclick: () => apply(state.fontSize + 1) }, '+');
+  const minus = el('button', { 'aria-label': '縮小字體', onclick: () => apply(fontSize - 1) }, '-');
+  const plus = el('button', { 'aria-label': '放大字體', onclick: () => apply(fontSize + 1) }, '+');
   const stepper = el('div', { class: 'stepper' }, minus, valSpan, plus);
   controls.appendChild(el('span', null, '字體大小'));
   controls.appendChild(stepper);
@@ -1132,15 +1129,13 @@ function renderIntro(book, view) {
 
   // Body content (built first so we can wire it to the font-size toolbar).
   const scroller = el('div', { class: 'scroller', style: { padding: '20px 22px 32px' } });
-  const fontBodies = [];
 
   if (isAuthor) {
     const preface = DATA.authorPrefaces[book];
     if (!preface) {
       scroller.appendChild(el('div', { class: 'empty' }, '暫無作者序'));
     } else {
-      const body = el('div', { class: 'preface-body', style: { fontSize: state.fontSize + 'px' } }, nb(preface));
-      fontBodies.push(body);
+      const body = el('div', { class: 'preface-body' }, nb(preface));
       scroller.appendChild(body);
     }
   } else {
@@ -1170,9 +1165,8 @@ function renderIntro(book, view) {
           head.appendChild(el('div', { class: 'intro-section-rule' }));
           sect.appendChild(head);
         }
-        const body = el('div', { class: 'intro-section-body', style: { fontSize: state.fontSize + 'px' } });
+        const body = el('div', { class: 'intro-section-body' });
         for (const node of renderIntroLines(sec.body)) body.appendChild(node);
-        fontBodies.push(body);
         sect.appendChild(body);
         scroller.appendChild(sect);
       }
@@ -1182,8 +1176,8 @@ function renderIntro(book, view) {
   scroller.appendChild(readingCredit());
 
   // Mount the font-size toolbar (visible only when the page has scalable text).
-  if (fontBodies.length > 0) {
-    const fontTb = buildFontToolbar(fontBodies);
+  if (scroller.querySelector('.preface-body, .intro-section-body')) {
+    const fontTb = buildFontToolbar(scroller);
     if (desktop.matches) tools.appendChild(fontTb.controls);
     else {
       tools.appendChild(fontTb.toggleBtn);
@@ -1226,14 +1220,13 @@ function renderRead(book, chapter) {
   const header = el('div', { class: 'header', style: { borderBottom: '1px solid var(--divider)', paddingBottom: '14px' } });
 
   const text = (DATA.chapters[book] || {})[String(chapter)] || '';
-  const bodyText = el('div', { class: 'chapter-body commentary-body', style: { fontSize: state.fontSize + 'px' } });
+  const bodyText = el('div', { class: 'chapter-body commentary-body' });
   for (const node of renderCommentaryLines(text || '')) bodyText.appendChild(node);
-
-  const fontTb = buildFontToolbar([bodyText]);
 
   const toolbar = el('div', { class: 'reading-toolbar' });
   const title = el('h1', { class: 'h1 md' }, book + ' 第 ' + chapter + ' 章');
   const scroller = el('div', { class: 'scroller', style: { padding: '24px 22px 96px' } });
+  const fontTb = buildFontToolbar(scroller);
   header.appendChild(toolbar);
   if (desktop.matches) {
     toolbar.append(title, fontTb.controls);
