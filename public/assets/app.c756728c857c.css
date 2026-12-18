@@ -1,4 +1,5 @@
 :root {
+  --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   --bg: #F7F0E3;
   --card-bg: #FFFFFF;
   --text: #1A1008;
@@ -865,6 +866,13 @@ a.back-btn, a.nav-btn, a.tab-bar-btn, a.about-entry-btn {
 .pwa-install-steps { margin: 10px 0 0 20px; color: var(--text-soft); line-height: 1.9; }
 .pwa-capability { margin-top: 10px; color: var(--accent); font-size: 13px; font-weight: 600; }
 
+/* Use the desktop body typeface without changing the single-column headings. */
+@media (max-width: 959.98px) {
+  .chapter-body > p, .intro-section-body, .preface-body {
+    font-family: var(--sans);
+  }
+}
+
 /* Tablet and narrow split-screen windows keep the single-column reader. */
 @media (min-width: 600px) and (max-width: 959.98px) {
   body { background: #ece1cb; }
@@ -883,7 +891,6 @@ a.back-btn, a.nav-btn, a.tab-bar-btn, a.about-entry-btn {
     --border: #e3ded4;
     --paper: #fffefa;
     --width: min(92vw, 1224px);
-    --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
   }
   body { font-family: var(--sans); }
