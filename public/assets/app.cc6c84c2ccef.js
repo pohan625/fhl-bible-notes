@@ -416,32 +416,28 @@ const renderIntroLines = (text) => {
   return out;
 };
 
-// During initial render the scroller is detached, so read the responsive default from the root.
-function readingSize(scroller) {
-  const saved = scroller.style.getPropertyValue('--reading-size');
-  return parseInt(saved || getComputedStyle(document.documentElement).getPropertyValue('--reading-size'), 10);
-}
-
 /* A saved choice takes priority over the default for the current viewport. */
 function buildFontToolbar(scroller) {
   const savedSize = Number(localStorage.getItem('reading-font'));
-  if (savedSize >= 14 && savedSize <= 24) scroller.style.setProperty('--reading-size', savedSize + 'px');
+  let fontSize = savedSize >= 14 && savedSize <= 24 ? savedSize : (desktop.matches ? 18 : 17);
+  scroller.style.setProperty('--reading-size', fontSize + 'px');
   let visible = desktop.matches || state.showFontControls;
   const controls = el('div', {
     class: 'font-controls',
     style: { display: visible ? 'flex' : 'none' },
   });
-  const valSpan = el('span', { style: { color: 'var(--text)' } }, String(readingSize(scroller)));
+  const valSpan = el('span', { style: { color: 'var(--text)' } }, String(fontSize));
   const apply = (v) => {
     v = Math.max(14, Math.min(24, v));
-    if (v === readingSize(scroller)) return;
+    const changed = v !== fontSize;
+    fontSize = v;
     localStorage.setItem('reading-font', String(v));
     valSpan.textContent = String(v);
     scroller.style.setProperty('--reading-size', v + 'px');
-    captureEvent('reading_font_size_changed', { font_size: v });
+    if (changed) captureEvent('reading_font_size_changed', { font_size: v });
   };
-  const minus = el('button', { 'aria-label': '縮小字體', onclick: () => apply(readingSize(scroller) - 1) }, '-');
-  const plus = el('button', { 'aria-label': '放大字體', onclick: () => apply(readingSize(scroller) + 1) }, '+');
+  const minus = el('button', { 'aria-label': '縮小字體', onclick: () => apply(fontSize - 1) }, '-');
+  const plus = el('button', { 'aria-label': '放大字體', onclick: () => apply(fontSize + 1) }, '+');
   const stepper = el('div', { class: 'stepper' }, minus, valSpan, plus);
   controls.appendChild(el('span', null, '字體大小'));
   controls.appendChild(stepper);
@@ -1108,7 +1104,7 @@ function renderIntro(book, view) {
   if (!meta) return renderHome();
   const screen = el('main', { class: 'screen' });
 
-  const header = el('div', { class: 'header' });
+  const header = el('div', { class: 'header', style: { borderBottom: '1px solid var(--divider)', paddingBottom: '14px' } });
 
   // Top row: back button + (later) font-size toggle.
   const topRow = el('div', { class: 'reading-toolbar' });
@@ -1128,7 +1124,7 @@ function renderIntro(book, view) {
   header.appendChild(el('div', { class: 'accent-rule' }));
 
   // Body content (built first so we can wire it to the font-size toolbar).
-  const scroller = el('div', { class: 'scroller' });
+  const scroller = el('div', { class: 'scroller', style: { padding: '20px 22px 32px' } });
 
   if (isAuthor) {
     const preface = DATA.authorPrefaces[book];
@@ -1217,7 +1213,7 @@ function renderRead(book, chapter) {
   if (!meta) return renderHome();
   const screen = el('main', { class: 'screen' });
 
-  const header = el('div', { class: 'header' });
+  const header = el('div', { class: 'header', style: { borderBottom: '1px solid var(--divider)', paddingBottom: '14px' } });
 
   const text = (DATA.chapters[book] || {})[String(chapter)] || '';
   const bodyText = el('div', { class: 'chapter-body commentary-body' });
@@ -1225,7 +1221,7 @@ function renderRead(book, chapter) {
 
   const toolbar = el('div', { class: 'reading-toolbar' });
   const title = el('h1', { class: 'h1 md' }, book + ' 第 ' + chapter + ' 章');
-  const scroller = el('div', { class: 'scroller' });
+  const scroller = el('div', { class: 'scroller', style: { padding: '24px 22px 96px' } });
   const fontTb = buildFontToolbar(scroller);
   header.appendChild(toolbar);
   if (desktop.matches) {
@@ -1236,7 +1232,7 @@ function renderRead(book, chapter) {
     toolbar.append(back, el('div', { class: 'tool-row' }, fontTb.toggleBtn));
     header.appendChild(fontTb.controls);
     scroller.appendChild(el('div', { class: 'chapter-title-block' },
-      title,
+      el('div', { class: 'kicker' }, '第 ' + chapter + ' 章'), title,
       el('div', { class: 'accent-rule' })
     ));
   }
@@ -1383,13 +1379,6 @@ function registerPwa() {
     }
   });
 }
-
-// CSS handles reflow at 600px. Synchronise the size indicator without rebuilding the page.
-window.matchMedia('(min-width: 600px)').addEventListener('change', () => {
-  const scroller = document.querySelector('.screen-read .scroller, .screen-intro .scroller');
-  const value = document.querySelector('.stepper span');
-  if (scroller && value) value.textContent = readingSize(scroller);
-});
 
 desktop.addEventListener('change', () => {
   const previous = document.querySelector('.scroller');
