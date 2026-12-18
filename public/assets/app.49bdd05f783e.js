@@ -580,12 +580,8 @@ function renderHome() {
     renderCategories();
   }
 
-  screen.appendChild(header);
-
-  // Scroller
-  const scroller = el('div', { class: 'scroller' });
-  const list = el('div');
-  scroller.appendChild(list);
+  const list = el('div', { class: 'home-book-list' });
+  const scroller = el('div', { class: 'scroller home-scroller' }, header, list);
   screen.appendChild(scroller);
 
   function renderCategories() {

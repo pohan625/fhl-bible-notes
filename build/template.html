@@ -3,7 +3,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="cache-control" content="public, max-age=31536000">
 <title>信望愛聖經註釋</title>
 
@@ -86,6 +85,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @supports (padding: max(0px)) {
   .header { padding-top: max(12px, calc(env(safe-area-inset-top) + 4px)); }
 }
+
+.status-bar-background { display: none; }
+
+/* An opaque top edge lets iOS extend the page color into its status bar. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (orientation: portrait) and (width < 600px),
+         (display-mode: fullscreen) and (orientation: portrait) and (width < 600px) {
+    html {
+      --app-top-inset: max(12px, env(safe-area-inset-top, 0px));
+      overscroll-behavior-y: none;
+    }
+    html, body { overflow: hidden; }
+    #app {
+      height: 100%;
+      padding-top: var(--app-top-inset);
+    }
+    .status-bar-background {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 1;
+      height: var(--app-top-inset);
+      background-color: var(--bg);
+      pointer-events: none;
+    }
+    .header { padding-top: 0; }
+  }
+}
+
 .title-block { margin-bottom: 16px; }
 .kicker {
   font-size: 14px;
@@ -186,6 +214,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   flex: 1;
   overflow-y: auto;
   padding: 6px 20px 32px;
+}
+
+.home-scroller { padding: 0; }
+.home-book-list { padding: 6px 20px 32px; }
+
+@media (min-width: 600px) {
+  .home-scroller > .header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
+  }
 }
 
 /* ── Categories & books ── */
@@ -871,6 +911,7 @@ a.back-btn, a.nav-btn, a.tab-bar-btn, a.about-entry-btn {
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
+<div class="status-bar-background" aria-hidden="true"></div>
 <div id="app"></div>
 
 <script>
@@ -1456,12 +1497,8 @@ function renderHome() {
     renderCategories();
   }
 
-  screen.appendChild(header);
-
-  // Scroller
-  const scroller = el('div', { class: 'scroller' });
-  const list = el('div');
-  scroller.appendChild(list);
+  const list = el('div', { class: 'home-book-list' });
+  const scroller = el('div', { class: 'scroller home-scroller' }, header, list);
   screen.appendChild(scroller);
 
   function renderCategories() {
