@@ -1,13 +1,13 @@
 'use strict';
-const CACHE_NAME = "fhl-bible-a2c82953af31";
+const CACHE_NAME = "fhl-bible-96c3c0c2c3ea";
 const PRECACHE_URLS = [
   "/",
   "/site.webmanifest",
   "/licenses/gfdl-1.1.txt",
   "/privacy",
   "/assets/app.c756728c857c.css",
-  "/assets/app.cc6c84c2ccef.js",
-  "/assets/bible-data.86db5dd25be1.js",
+  "/assets/app.791a8d845711.js",
+  "/assets/bible-data.3357fe72f701.js",
   "/icons/app-icon-180.png?v=5-split",
   "/icons/app-icon-192.png?v=5-split",
   "/icons/app-icon-512.png?v=5-split",
@@ -26,7 +26,7 @@ self.addEventListener('activate', (event) => {
     await Promise.all(names.filter((name) => name.startsWith('fhl-bible-') && name !== CACHE_NAME).map((name) => caches.delete(name)));
     await self.clients.claim();
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const client of clients) client.postMessage({ type: 'OFFLINE_READY', version: "a2c82953af31" });
+    for (const client of clients) client.postMessage({ type: 'OFFLINE_READY', version: "96c3c0c2c3ea" });
   })());
 });
 
