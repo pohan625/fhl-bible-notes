@@ -801,6 +801,7 @@ svg { display: block; }
   transition: background 0.15s;
 }
 .donate-btn:active { background: var(--accent-strong); }
+a.donate-btn { font-weight: 700; text-decoration: none; }
 
 .dev-row { display: flex; align-items: center; gap: 12px; }
 .dev-avatar {
@@ -818,6 +819,7 @@ svg { display: block; }
   color: var(--text-soft); font-family: 'Noto Serif TC', serif;
   margin-top: 12px;
 }
+.dev-sponsor { margin-top: 10px; border-top: 1px solid var(--divider); }
 
 .github-pill {
   display: flex; align-items: center; gap: 8px;
@@ -1348,6 +1350,15 @@ function captureEvent(name, properties) {
   }
 }
 
+function queueGoogleTag() {
+  try {
+    // Google Tag Manager uses an arguments object for gtag commands.
+    window.dataLayer?.push(arguments);
+  } catch (_err) {
+    // Analytics must never interrupt navigation.
+  }
+}
+
 function routeTrackingProperties(route) {
   const props = {
     path: location.pathname,
@@ -1873,12 +1884,31 @@ function readingCredit() {
 
 function renderAbout() {
   const screen = el('main', { class: 'screen' });
+  function trackLinkClick(event) {
+    const link = event.target.closest('[data-about-link]');
+    if (!link || (event.type === 'auxclick' && (event.button !== 1 || link.tagName !== 'A'))) return;
+    const eventName = 'about_link_clicked';
+    const linkId = link.dataset.aboutLink;
+    queueGoogleTag('event', eventName, {
+      send_to: 'G-TFYQ5EFZ3P',
+      link_id: linkId,
+      page_location: location.origin + location.pathname,
+    });
+    try {
+      window.umami?.track(eventName, { link_id: linkId })?.catch(() => {});
+    } catch (_err) {
+      // Analytics must never interrupt navigation.
+    }
+  }
+  // Capture the click before the back link changes the current route.
+  screen.addEventListener('click', trackLinkClick, true);
+  screen.addEventListener('auxclick', trackLinkClick, true);
 
   const header = el('div', {
     class: 'header',
     style: { borderBottom: '1px solid var(--divider)', paddingBottom: '14px' },
   });
-  const back = routeLink({ screen: 'home' }, { class: 'back-btn' });
+  const back = routeLink({ screen: 'home' }, { class: 'back-btn', 'data-about-link': 'back_to_home' });
   back.appendChild(icon('chevronLeft'));
   back.appendChild(document.createTextNode('返回'));
   header.appendChild(back);
@@ -1898,6 +1928,62 @@ function renderAbout() {
     return sec;
   }
 
+  // 資料來源
+  const srcCard = el('div', { class: 'about-card' });
+  srcCard.appendChild(el('div', { class: 'about-card-title' }, '信望愛信仰與聖經資源中心'));
+  srcCard.appendChild(el('a', {
+    class: 'about-card-link',
+    href: 'https://bible.fhl.net/index.html',
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    'data-about-link': 'fhl_website',
+  }, 'bible.fhl.net ↗'));
+  srcCard.appendChild(el('div', { class: 'about-card-body' },
+    '本網站／App 的聖經專卷註釋內容，全部來自信望愛全球資訊網提供的聖經工具，信望愛團隊數十年持續不斷更新內容，讓大家能夠有更好的工具查考神的話，感謝編輯團隊與網站維護者多年的心血付出。並感謝信望愛開放資料的授權，讓本網站／App 得以實現。'
+  ));
+  srcCard.appendChild(el('p', { class: 'about-card-body', style: { marginTop: '10px' } },
+    '本站依 GNU Free Documentation License（GFDL）1.1 或更新版本提供信望愛聖經註釋。您可以依授權條款複製、分享或修改註釋。'
+  ));
+  srcCard.appendChild(el('div', { class: 'policy-links' },
+    el('a', { href: '/licenses/gfdl-1.1.txt', rel: 'license', 'data-about-link': 'gfdl_license' }, '授權全文（英文）'),
+    el('a', { href: 'https://www.fhl.net/main/fhl/fhl8.html', target: '_blank', rel: 'noopener noreferrer', 'data-about-link': 'fhl_copyright' }, '信望愛著作權宣告 ↗'),
+    el('a', { href: '/privacy', 'data-about-link': 'privacy_policy' }, '隱私權政策')
+  ));
+  scroller.appendChild(section('資料來源與授權', srcCard));
+
+  // 奉獻支持
+  const donateCard = el('div', { class: 'about-card' });
+  donateCard.appendChild(el('div', { class: 'about-card-body' },
+    '信望愛信仰與聖經資源中心的註釋資料免費提供給所有人使用，若您得到幫助，歡迎奉獻支持，讓這份工作得以持續。'
+  ));
+  donateCard.appendChild(el('button', {
+    class: 'donate-btn',
+    'data-about-link': 'fhl_donation',
+    onclick: () => {
+      captureEvent('external_link_opened', { link: 'fhl_donation', source: 'about' });
+      window.open('https://www.fhl.net/nbg/fhl/fhl6.html', '_blank');
+    },
+  }, '♥ 前往信望愛捐款頁面'));
+  scroller.appendChild(section('奉獻支持信望愛', donateCard));
+
+  // 信望愛聖經工具 App
+  const fhlAppCard = el('div', { class: 'about-card' },
+    el('div', { class: 'about-card-body' }, '您也可以下載信望愛自行開發的 App，裡面有更豐富的功能可使用：'),
+    el('div', { class: 'policy-links' },
+      el('a', {
+        href: 'https://apps.apple.com/tw/app/%E4%BF%A1%E6%9C%9B%E6%84%9B%E8%81%96%E7%B6%93%E5%B7%A5%E5%85%B7/id1597068766',
+        target: '_blank', rel: 'noopener noreferrer',
+        'data-about-link': 'app_store',
+      }, 'App Store ↗'),
+      el('a', {
+        href: 'https://play.google.com/store/apps/details?id=cbol.CBOLbibleActivity&hl=zh_TW',
+        target: '_blank', rel: 'noopener noreferrer',
+        'data-about-link': 'google_play',
+      }, 'Google Play ↗')
+    )
+  );
+  scroller.appendChild(section('信望愛聖經工具 App', fhlAppCard));
+
   // 開發者
   const devCard = el('div', { class: 'about-card' });
   const devRow = el('div', { class: 'dev-row' });
@@ -1911,6 +1997,7 @@ function renderAbout() {
 
   const ghPill = el('button', {
     class: 'github-pill',
+    'data-about-link': 'github_repository',
     onclick: () => {
       captureEvent('external_link_opened', { link: 'github_repository', source: 'about' });
       window.open('https://github.com/pohan625/fhl-bible-notes', '_blank');
@@ -1930,43 +2017,16 @@ function renderAbout() {
   chevR.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   ghPill.appendChild(chevR);
   devCard.appendChild(ghPill);
+  devCard.appendChild(el('div', { class: 'dev-sponsor' },
+    el('a', {
+      class: 'donate-btn',
+      href: 'https://p.ecpay.com.tw/54CB1B5',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      'data-about-link': 'developer_donation',
+    }, '贊助開發者 ↗')
+  ));
   scroller.appendChild(section('開發者', devCard));
-
-  // 奉獻支持
-  const donateCard = el('div', { class: 'about-card' });
-  donateCard.appendChild(el('div', { class: 'about-card-body' },
-    '信望愛信仰與聖經資源中心的註釋資料免費提供給所有人使用，若您得到幫助，歡迎奉獻支持，讓這份工作得以持續。'
-  ));
-  donateCard.appendChild(el('button', {
-    class: 'donate-btn',
-    onclick: () => {
-      captureEvent('external_link_opened', { link: 'fhl_donation', source: 'about' });
-      window.open('https://www.fhl.net/nbg/fhl/fhl6.html', '_blank');
-    },
-  }, '♥ 前往信望愛捐款頁面'));
-  scroller.appendChild(section('奉獻支持信望愛', donateCard));
-
-  // 資料來源
-  const srcCard = el('div', { class: 'about-card' });
-  srcCard.appendChild(el('div', { class: 'about-card-title' }, '信望愛信仰與聖經資源中心'));
-  srcCard.appendChild(el('a', {
-    class: 'about-card-link',
-    href: 'https://bible.fhl.net/index.html',
-    target: '_blank',
-    rel: 'noopener noreferrer',
-  }, 'bible.fhl.net ↗'));
-  srcCard.appendChild(el('div', { class: 'about-card-body' },
-    '本網站／App 的聖經專卷註釋內容，全部來自信望愛全球資訊網提供的聖經工具，信望愛團隊數十年持續不斷更新內容，讓大家能夠有更好的工具查考神的話，感謝編輯團隊與網站維護者多年的心血付出。並感謝信望愛開放資料的授權，讓本網站／App 得以實現。'
-  ));
-  srcCard.appendChild(el('p', { class: 'about-card-body', style: { marginTop: '10px' } },
-    '本站依 GNU Free Documentation License（GFDL）1.1 或更新版本提供信望愛聖經註釋。您可以依授權條款複製、分享或修改註釋。'
-  ));
-  srcCard.appendChild(el('div', { class: 'policy-links' },
-    el('a', { href: '/licenses/gfdl-1.1.txt', rel: 'license' }, '授權全文（英文）'),
-    el('a', { href: 'https://www.fhl.net/main/fhl/fhl8.html', target: '_blank', rel: 'noopener noreferrer' }, '信望愛著作權宣告 ↗'),
-    el('a', { href: '/privacy' }, '隱私權政策')
-  ));
-  scroller.appendChild(section('資料來源與授權', srcCard));
 
   // PWA / iPhone offline instructions
   const pwaCard = el('div', { class: 'about-card' });
@@ -1986,21 +2046,6 @@ function renderAbout() {
   );
   pwaCard.appendChild(pwaCapability);
   scroller.appendChild(section('離線閱讀', pwaCard));
-
-  const fhlAppCard = el('div', { class: 'about-card' },
-    el('div', { class: 'about-card-body' }, '您也可以下載信望愛自行開發的 App，裡面有更豐富的功能可使用：'),
-    el('div', { class: 'policy-links' },
-      el('a', {
-        href: 'https://apps.apple.com/tw/app/%E4%BF%A1%E6%9C%9B%E6%84%9B%E8%81%96%E7%B6%93%E5%B7%A5%E5%85%B7/id1597068766',
-        target: '_blank', rel: 'noopener noreferrer'
-      }, 'App Store ↗'),
-      el('a', {
-        href: 'https://play.google.com/store/apps/details?id=cbol.CBOLbibleActivity&hl=zh_TW',
-        target: '_blank', rel: 'noopener noreferrer'
-      }, 'Google Play ↗')
-    )
-  );
-  scroller.appendChild(section('信望愛聖經工具 App', fhlAppCard));
 
   screen.appendChild(scroller);
   return screen;
