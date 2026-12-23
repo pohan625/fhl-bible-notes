@@ -773,6 +773,7 @@ svg { display: block; }
   transition: background 0.15s;
 }
 .donate-btn:active { background: var(--accent-strong); }
+a.donate-btn { font-weight: 700; text-decoration: none; }
 
 .dev-row { display: flex; align-items: center; gap: 12px; }
 .dev-avatar {
@@ -790,6 +791,7 @@ svg { display: block; }
   color: var(--text-soft); font-family: 'Noto Serif TC', serif;
   margin-top: 12px;
 }
+.dev-sponsor { margin-top: 10px; border-top: 1px solid var(--divider); }
 
 .github-pill {
   display: flex; align-items: center; gap: 8px;
